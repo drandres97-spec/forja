@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FORJA
 
-## Getting Started
+Coach y seguimiento de gimnasio personal. PWA instalable, tema oscuro con acentos lima, rutina fija de 5 días, registro de sesiones, progreso, nutrición y logros. Cada persona usa su propio celular: no hay correo ni contraseña, solo nombre + peso al abrir por primera vez.
 
-First, run the development server:
+Stack: Next.js 16 (App Router) + TypeScript + Tailwind CSS 4 + Prisma + SQLite + Recharts. Todo el historial vive en la base de datos propia del servidor (nada de Google Sheets).
+
+## Desarrollo local
 
 ```bash
+npm install
+npx prisma migrate dev   # crea prisma/dev.db
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abre `http://localhost:3000`. La primera vez pedirá nombre y peso (eso crea tu usuario local, identificado por un ID guardado en `localStorage` de ese navegador/celular).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Desplegar en Railway
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Sube este proyecto a un repositorio de GitHub (o usa `railway up` directo desde esta carpeta con el CLI de Railway).
+2. En [railway.app](https://railway.app), crea un proyecto nuevo → **Deploy from GitHub repo** (o desde el CLI). Railway detecta el `Dockerfile` automáticamente.
+3. En la pestaña **Volumes** del servicio, agrega un volumen montado en `/data` (esto es lo que hace persistente la base de datos entre despliegues).
+4. En **Variables**, agrega:
+   - `DATABASE_URL` = `file:/data/forja.db`
+5. Despliega. El contenedor corre `prisma migrate deploy` automáticamente antes de levantar el servidor, así que la base de datos se crea sola en el volumen la primera vez.
+6. Railway te da una URL `https://tu-app.up.railway.app` con HTTPS automático — esa es la que abres en el celular y usas "Agregar a pantalla de inicio" para instalarla como app.
 
-## Learn More
+Cada vez que hagas un nuevo despliegue (nuevo build), el Service Worker detecta la versión nueva y la app se actualiza sola la próxima vez que la abras (una recarga automática, sin pedir confirmación).
 
-To learn more about Next.js, take a look at the following resources:
+## Estructura
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `src/lib/routine.ts` — rutina fija de 5 días, ejercicios, tips, tags y alternativas de "cambiar ejercicio".
+- `src/lib/nutrition.ts` — plan de comidas con alternativas por franja.
+- `src/lib/achievements.ts` — catálogo de logros y sus reglas de desbloqueo automático.
+- `src/lib/strength-ranks.ts` — umbrales de los rangos de fuerza (Novato/Intermedio/Avanzado/Élite).
+- `src/app/api/*` — endpoints del backend propio (sesiones, pesajes, récords, progreso, logros, respaldo).
+- `prisma/schema.prisma` — modelo de datos.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Respaldo de datos
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Desde **Ajustes** se puede descargar en cualquier momento un JSON con todo el historial (sesiones, pesajes, récords y logros). La app también sugiere hacerlo automáticamente cada 7 días o cada 20 sesiones nuevas.

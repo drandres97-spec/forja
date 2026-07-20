@@ -1,0 +1,8 @@
+node_modules
+.next
+.git
+*.md
+prisma/dev.db
+prisma/*.db
+.env
+.env.local

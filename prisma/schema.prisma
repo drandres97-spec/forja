@@ -1,0 +1,101 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                     String   @id @default(cuid())
+  name                   String
+  goalWeight             Float?
+  createdAt              DateTime @default(now())
+  lastBackupAt           DateTime?
+  lastBackupSessionCount Int      @default(0)
+
+  bodyWeights BodyWeightEntry[]
+  sessions    WorkoutSession[]
+  records     PersonalRecord[]
+  unlocks     UnlockedAchievement[]
+}
+
+model BodyWeightEntry {
+  id     String   @id @default(cuid())
+  userId String
+  weight Float
+  date   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model WorkoutSession {
+  id          String   @id @default(cuid())
+  userId      String
+  day         String
+  date        DateTime @default(now())
+  note        String?
+  totalVolume Float    @default(0)
+
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercises SessionExercise[]
+
+  @@index([userId])
+}
+
+model SessionExercise {
+  id           String @id @default(cuid())
+  sessionId    String
+  exerciseId   String
+  exerciseName String
+  order        Int
+
+  session WorkoutSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sets    SetEntry[]
+
+  @@index([sessionId])
+  @@index([exerciseId])
+}
+
+model SetEntry {
+  id                 String @id @default(cuid())
+  sessionExerciseId  String
+  setNumber          Int
+  weight             Float
+  reps               Int
+  rpe                Float?
+
+  sessionExercise SessionExercise @relation(fields: [sessionExerciseId], references: [id], onDelete: Cascade)
+
+  @@index([sessionExerciseId])
+}
+
+model PersonalRecord {
+  id         String   @id @default(cuid())
+  userId     String
+  exerciseId String
+  weight     Float
+  reps       Int
+  date       DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, exerciseId])
+}
+
+model UnlockedAchievement {
+  id            String   @id @default(cuid())
+  userId        String
+  achievementId String
+  unlockedAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+}
